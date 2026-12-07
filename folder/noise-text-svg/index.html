@@ -18,6 +18,7 @@
           <animate attributeName="baseFrequency" values="0.08;0.09;0.08" dur="4s" repeatCount="indefinite" class="crawl"/>
         </feTurbulence>
         <feDisplacementMap in="SourceGraphic" in2="turbulence" scale="2" xChannelSelector="R" yChannelSelector="G"/>
+        <feGaussianBlur class="soft" stdDeviation="0.8"/>
       </filter>
 
       <filter id="text-distort-md" x="-20%" y="-20%" width="140%" height="140%">
@@ -27,6 +28,7 @@
         <feDisplacementMap in="SourceGraphic" in2="turbulence" scale="4" xChannelSelector="R" yChannelSelector="G" result="warped"/>
         <feTurbulence type="turbulence" baseFrequency="1.2" numOctaves="2" result="turbulence2" seed="11"/>
         <feDisplacementMap in="warped" in2="turbulence2" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+        <feGaussianBlur class="soft" stdDeviation="0.8"/>
       </filter>
 
       <filter id="text-distort-lg" x="-20%" y="-20%" width="140%" height="140%">
@@ -36,6 +38,7 @@
         <feDisplacementMap in="SourceGraphic" in2="turbulence" scale="6" xChannelSelector="R" yChannelSelector="G" result="warped"/>
         <feTurbulence type="turbulence" baseFrequency="1.2" numOctaves="2" result="turbulence2" seed="9"/>
         <feDisplacementMap in="warped" in2="turbulence2" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+        <feGaussianBlur class="soft" stdDeviation="0.8"/>
       </filter>
     </defs>
   </svg>
@@ -69,6 +72,11 @@
       <label>Grain freq</label>
       <input id="freq" type="range" min="0.2" max="2" step="0.05" value="1.2">
       <output id="freqOut">1.2</output>
+    </div>
+    <div class="row">
+      <label>Soft edge</label>
+      <input id="blur" type="range" min="0" max="3" step="0.1" value="0.8">
+      <output id="blurOut">0.8</output>
     </div>
     <div class="row">
       <label>Crawl</label>
