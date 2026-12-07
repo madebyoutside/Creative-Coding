@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en" data-text-filters="on">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Noise Text — SVG Filter (no canvas)</title>
+<style>
+  :root[data-text-filters=on] {
+    --text-distort-sm: url(#text-distort-sm);
+    --text-distort-md: url(#text-distort-md);
+    --text-distort-lg: url(#text-distort-lg);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+    background: #d9d9d9;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 72px;
+    padding: 80px 24px 160px;
+  }
+
+  .case-name {
+    font-size: clamp(56px, 11vw, 150px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    color: #fff;
+  }
+  .case-name.dark { color: #141414; }
+
+  /* propagande's structure: mask clips, line/char are inline-block */
+  .split-line-mask { display: block; overflow: clip; }
+  .split-line { display: inline-block; }
+  .split-char, .split-word { display: inline-block; position: relative; }
+
+  .case-name .--char { filter: var(--filter-size, var(--text-distort-lg)); }
+
+  /* masked reveal, staggered per char */
+  .split-char {
+    transform: translateY(110%);
+    animation: rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  @keyframes rise { to { transform: translateY(0); } }
+
+  .tag {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(0,0,0,.45);
+    align-self: center;
+  }
+  .stage { display: flex; flex-direction: column; gap: 12px; align-items: center; }
+
+  /* filter region needs slack or displaced pixels get clipped */
+  .roomy .--char { padding: 0 0.05em; }
+
+  .panel {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1e1e1e;
+    color: #ddd;
+    border-radius: 14px;
+    padding: 18px 22px;
+    width: min(480px, 92vw);
+    box-shadow: 0 12px 40px rgba(0,0,0,.35);
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .panel .row { display: flex; align-items: center; gap: 12px; }
+  .panel label { width: 72px; color: #999; }
+  .panel output { width: 38px; text-align: right; font-variant-numeric: tabular-nums; }
+  .panel input[type=range] { flex: 1; accent-color: #4a9eff; }
+  .panel .segs { display: flex; gap: 6px; }
+  .panel .segs button {
+    flex: 1;
+    background: #2b2b2b;
+    color: #ccc;
+    border: 0;
+    border-radius: 7px;
+    padding: 6px 0;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .panel .segs button.on { background: #3b6ec4; color: #fff; }
+  .panel button.replay {
+    background: #2b2b2b; color: #ccc; border: 0; border-radius: 7px;
+    padding: 7px 0; font-size: 11px; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+  <!-- The whole "noise" lives here: turbulence displaces the glyph pixels.
+       Two passes: slow low-freq wobble + fast high-freq grain.
+       SMIL <animate> on baseFrequency = the crawling grain, no JS, no canvas. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <filter id="text-distort-sm" x="-20%" y="-20%" width="140%" height="140%">
+        <feTurbulence type="turbulence" baseFrequency="0.08" numOctaves="2" result="turbulence" seed="3">
+          <animate attributeName="baseFrequency" values="0.08;0.09;0.08" dur="4s" repeatCount="indefinite" class="crawl"/>
+        </feTurbulence>
+        <feDisplacementMap in="SourceGraphic" in2="turbulence" scale="2" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+
+      <filter id="text-distort-md" x="-20%" y="-20%" width="140%" height="140%">
+        <feTurbulence type="turbulence" baseFrequency="0.08" numOctaves="2" result="turbulence" seed="7">
+          <animate attributeName="baseFrequency" values="0.08;0.10;0.08" dur="3.5s" repeatCount="indefinite" class="crawl"/>
+        </feTurbulence>
+        <feDisplacementMap in="SourceGraphic" in2="turbulence" scale="4" xChannelSelector="R" yChannelSelector="G" result="warped"/>
+        <feTurbulence type="turbulence" baseFrequency="1.2" numOctaves="2" result="turbulence2" seed="11"/>
+        <feDisplacementMap in="warped" in2="turbulence2" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+
+      <filter id="text-distort-lg" x="-20%" y="-20%" width="140%" height="140%">
+        <feTurbulence type="turbulence" baseFrequency="0.08" numOctaves="2" result="turbulence" seed="5">
+          <animate attributeName="baseFrequency" values="0.08;0.11;0.08" dur="3s" repeatCount="indefinite" class="crawl"/>
+        </feTurbulence>
+        <feDisplacementMap in="SourceGraphic" in2="turbulence" scale="6" xChannelSelector="R" yChannelSelector="G" result="warped"/>
+        <feTurbulence type="turbulence" baseFrequency="1.2" numOctaves="2" result="turbulence2" seed="9"/>
+        <feDisplacementMap in="warped" in2="turbulence2" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </defs>
+  </svg>
+
+  <div class="stage">
+    <span class="tag">Per-char SVG displacement filter — like propagande</span>
+    <h3 class="case-name roomy" data-text="Terminal"></h3>
+  </div>
+
+  <div class="stage">
+    <span class="tag">Light pass (sm), dark text</span>
+    <h3 class="case-name dark" data-text="Creative" data-filter="sm"></h3>
+  </div>
+
+  <div class="panel">
+    <div class="row">
+      <label>Filter</label>
+      <div class="segs" id="segs">
+        <button data-f="none">off</button>
+        <button data-f="sm">sm</button>
+        <button data-f="md">md</button>
+        <button data-f="lg" class="on">lg</button>
+      </div>
+    </div>
+    <div class="row">
+      <label>Distort</label>
+      <input id="scale" type="range" min="0" max="12" step="0.5" value="6">
+      <output id="scaleOut">6</output>
+    </div>
+    <div class="row">
+      <label>Grain freq</label>
+      <input id="freq" type="range" min="0.2" max="2" step="0.05" value="1.2">
+      <output id="freqOut">1.2</output>
+    </div>
+    <div class="row">
+      <label>Crawl</label>
+      <input id="crawl" type="checkbox" checked>
+    </div>
+    <div class="row">
+      <button class="replay" id="replay">Replay reveal</button>
+    </div>
+  </div>
+
+<script>
+  // Split into spans exactly like their structure, keep aria-label as the real text
+  function split(el) {
+    const text = el.dataset.text;
+    el.setAttribute("aria-label", text);
+    el.innerHTML =
+      `<span class="split-line-mask --line-mask" aria-hidden="true"><span class="split-line --line" aria-hidden="true">` +
+      [...text].map((ch, i) =>
+        `<span class="split-char --char" aria-hidden="true" style="animation-delay:${i * 45}ms">${ch}</span>`
+      ).join("") +
+      `</span></span>`;
+  }
+
+  const heads = document.querySelectorAll(".case-name");
+  heads.forEach(split);
+
+  const filters = {
+    sm: document.getElementById("text-distort-sm"),
+    md: document.getElementById("text-distort-md"),
+    lg: document.getElementById("text-distort-lg"),
+  };
+
+  // global override: slider drives every filter's fine-grain pass
+  const scale = document.getElementById("scale");
+  const freq = document.getElementById("freq");
+
+  function tune() {
+    for (const id in filters) {
+      const f = filters[id];
+      const maps = f.querySelectorAll("feDisplacementMap");
+      const base = id === "sm" ? 1 : id === "md" ? 2 : 3;
+      maps[0].setAttribute("scale", scale.value * base / 3);
+      maps[1]?.setAttribute("scale", scale.value / 2);
+      if (maps[1]) {
+        const t = maps[1].previousElementSibling;
+        const v = freq.value;
+        t.setAttribute("baseFrequency", v);
+        const a = t.querySelector("animate"); // keep SMIL values in sync
+        if (a) a.setAttribute("values", `${v};${(+v * 1.15).toFixed(2)};${v}`);
+      }
+    }
+    document.getElementById("scaleOut").value = scale.value;
+    document.getElementById("freqOut").value = freq.value;
+  }
+  scale.addEventListener("input", tune);
+  freq.addEventListener("input", tune);
+
+  document.getElementById("segs").addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    document.querySelectorAll("#segs button").forEach(x => x.classList.toggle("on", x === b));
+    heads.forEach(h => {
+      h.style.setProperty("--filter-size",
+        b.dataset.f === "none" ? "none" : `var(--text-distort-${h.dataset.filter || b.dataset.f})`);
+    });
+  });
+
+  document.getElementById("crawl").addEventListener("change", e => {
+    document.querySelectorAll("animate.crawl").forEach(a => {
+      e.target.checked ? a.beginElement?.() : a.endElement?.();
+    });
+  });
+
+  document.getElementById("replay").addEventListener("click", () => {
+    heads.forEach(h => split(h));
+  });
+
+  tune();
+</script>
+</body>
+</html>
