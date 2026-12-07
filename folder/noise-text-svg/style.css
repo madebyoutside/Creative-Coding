@@ -1,0 +1,90 @@
+:root[data-text-filters=on] {
+  --text-distort-sm: url(#text-distort-sm);
+  --text-distort-md: url(#text-distort-md);
+  --text-distort-lg: url(#text-distort-lg);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+  background: #d9d9d9;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 72px;
+  padding: 80px 24px 160px;
+}
+
+.case-name {
+  font-size: clamp(56px, 11vw, 150px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: #fff;
+}
+.case-name.dark { color: #141414; }
+
+/* propagande's structure: mask clips, line/char are inline-block */
+.split-line-mask { display: block; overflow: clip; }
+.split-line { display: inline-block; }
+.split-char, .split-word { display: inline-block; position: relative; }
+
+.case-name .--char { filter: var(--filter-size, var(--text-distort-lg)); }
+
+/* masked reveal, staggered per char */
+.split-char {
+  transform: translateY(110%);
+  animation: rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes rise { to { transform: translateY(0); } }
+
+.tag {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(0,0,0,.45);
+  align-self: center;
+}
+.stage { display: flex; flex-direction: column; gap: 12px; align-items: center; }
+
+/* filter region needs slack or displaced pixels get clipped */
+.roomy .--char { padding: 0 0.05em; }
+
+.panel {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #1e1e1e;
+  color: #ddd;
+  border-radius: 14px;
+  padding: 18px 22px;
+  width: min(480px, 92vw);
+  box-shadow: 0 12px 40px rgba(0,0,0,.35);
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.panel .row { display: flex; align-items: center; gap: 12px; }
+.panel label { width: 72px; color: #999; }
+.panel output { width: 38px; text-align: right; font-variant-numeric: tabular-nums; }
+.panel input[type=range] { flex: 1; accent-color: #4a9eff; }
+.panel .segs { display: flex; gap: 6px; }
+.panel .segs button {
+  flex: 1;
+  background: #2b2b2b;
+  color: #ccc;
+  border: 0;
+  border-radius: 7px;
+  padding: 6px 0;
+  font-size: 11px;
+  cursor: pointer;
+}
+.panel .segs button.on { background: #3b6ec4; color: #fff; }
+.panel button.replay {
+  background: #2b2b2b; color: #ccc; border: 0; border-radius: 7px;
+  padding: 7px 0; font-size: 11px; cursor: pointer;
+}

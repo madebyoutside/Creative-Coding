@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" data-text-filters="on">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Noise Text — SVG Filter (no canvas)</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+
+  <!-- The whole "noise" lives here: turbulence displaces the glyph pixels.
+       Two passes: slow low-freq wobble + fast high-freq grain.
+       SMIL <animate> on baseFrequency = the crawling grain, no JS, no canvas. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <filter id="text-distort-sm" x="-20%" y="-20%" width="140%" height="140%">
+        <feTurbulence type="turbulence" baseFrequency="0.08" numOctaves="2" result="turbulence" seed="3">
+          <animate attributeName="baseFrequency" values="0.08;0.09;0.08" dur="4s" repeatCount="indefinite" class="crawl"/>
+        </feTurbulence>
+        <feDisplacementMap in="SourceGraphic" in2="turbulence" scale="2" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+
+      <filter id="text-distort-md" x="-20%" y="-20%" width="140%" height="140%">
+        <feTurbulence type="turbulence" baseFrequency="0.08" numOctaves="2" result="turbulence" seed="7">
+          <animate attributeName="baseFrequency" values="0.08;0.10;0.08" dur="3.5s" repeatCount="indefinite" class="crawl"/>
+        </feTurbulence>
+        <feDisplacementMap in="SourceGraphic" in2="turbulence" scale="4" xChannelSelector="R" yChannelSelector="G" result="warped"/>
+        <feTurbulence type="turbulence" baseFrequency="1.2" numOctaves="2" result="turbulence2" seed="11"/>
+        <feDisplacementMap in="warped" in2="turbulence2" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+
+      <filter id="text-distort-lg" x="-20%" y="-20%" width="140%" height="140%">
+        <feTurbulence type="turbulence" baseFrequency="0.08" numOctaves="2" result="turbulence" seed="5">
+          <animate attributeName="baseFrequency" values="0.08;0.11;0.08" dur="3s" repeatCount="indefinite" class="crawl"/>
+        </feTurbulence>
+        <feDisplacementMap in="SourceGraphic" in2="turbulence" scale="6" xChannelSelector="R" yChannelSelector="G" result="warped"/>
+        <feTurbulence type="turbulence" baseFrequency="1.2" numOctaves="2" result="turbulence2" seed="9"/>
+        <feDisplacementMap in="warped" in2="turbulence2" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </defs>
+  </svg>
+
+  <div class="stage">
+    <span class="tag">Per-char SVG displacement filter — like propagande</span>
+    <h3 class="case-name roomy" data-text="Terminal"></h3>
+  </div>
+
+  <div class="stage">
+    <span class="tag">Light pass (sm), dark text</span>
+    <h3 class="case-name dark" data-text="Creative" data-filter="sm"></h3>
+  </div>
+
+  <div class="panel">
+    <div class="row">
+      <label>Filter</label>
+      <div class="segs" id="segs">
+        <button data-f="none">off</button>
+        <button data-f="sm">sm</button>
+        <button data-f="md">md</button>
+        <button data-f="lg" class="on">lg</button>
+      </div>
+    </div>
+    <div class="row">
+      <label>Distort</label>
+      <input id="scale" type="range" min="0" max="12" step="0.5" value="6">
+      <output id="scaleOut">6</output>
+    </div>
+    <div class="row">
+      <label>Grain freq</label>
+      <input id="freq" type="range" min="0.2" max="2" step="0.05" value="1.2">
+      <output id="freqOut">1.2</output>
+    </div>
+    <div class="row">
+      <label>Crawl</label>
+      <input id="crawl" type="checkbox" checked>
+    </div>
+    <div class="row">
+      <button class="replay" id="replay">Replay reveal</button>
+    </div>
+  </div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
