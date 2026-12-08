@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en" data-text-filters="on">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Noise text v2 — dark / light</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+
+  <section class="stage dark">
+    <p class="t-sm">sm — Interactive and creative development studio</p>
+    <p class="t-md">md — OUTSIDE is a creative digital studio</p>
+    <p class="t-lg">lg — Terminal</p>
+  </section>
+
+  <section class="stage light">
+    <p class="t-sm">sm — Interactive and creative development studio</p>
+    <p class="t-md">md — OUTSIDE is a creative digital studio</p>
+    <p class="t-lg">lg — Terminal</p>
+  </section>
+
+  <div class="panel">
+    <div class="top">
+      <button id="toggle">Filters: ON</button>
+      <span id="factor"></span>
+    </div>
+    <div class="cols" id="cols"></div>
+  </div>
+
+  <!-- filters are written in here by main.js -->
+  <div id="teleports"></div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

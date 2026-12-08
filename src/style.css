@@ -36,3 +36,13 @@ li + li {
 a {
   color: var(--accent);
 }
+
+.sub {
+  margin: 6px 0 0 20px;
+  font-size: 0.9em;
+}
+
+.sub li::before {
+  content: '↳ ';
+  opacity: 0.5;
+}

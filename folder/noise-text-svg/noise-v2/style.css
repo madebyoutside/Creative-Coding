@@ -1,0 +1,40 @@
+:root { --text-distort-sm: none; --text-distort-md: none; --text-distort-lg: none; }
+:root[data-text-filters="on"] {
+  --text-distort-sm: url(#text-distort-sm);
+  --text-distort-md: url(#text-distort-md);
+  --text-distort-lg: url(#text-distort-lg);
+}
+
+/* Brut Grotesque Medium from Creative-Coding/src/assets/fonts (only weight you have) */
+@font-face {
+  font-family: "Brut Grotesque";
+  src: url("../../../src/assets/fonts/Brut_Grotesque-Medium.otf") format("opentype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: "Brut Grotesque", "Helvetica Neue", Arial, sans-serif; font-weight: 500; -webkit-font-smoothing: antialiased; padding-bottom: 260px; }
+
+.stage { min-height: 50vh; padding: 60px 40px; display: flex; flex-direction: column; justify-content: center; gap: 28px; }
+.dark  { background: #000; color: #fff; }
+.light { background: #e6e6e6; color: #111; }
+
+.t-sm { font-size: 14px; text-transform: uppercase; filter: var(--text-distort-sm, none); }
+.t-md { font-size: 48px; letter-spacing: -0.02em; filter: var(--text-distort-md, none); }
+.t-lg { font-size: 140px; letter-spacing: -0.04em; line-height: 1; filter: var(--text-distort-lg, none); }
+
+.panel {
+  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%);
+  width: min(820px, 96vw); background: #1e1e1e; color: #bbb;
+  border-radius: 14px; padding: 14px 18px; font: 12px system-ui;
+  box-shadow: 0 10px 40px rgba(0,0,0,.4);
+}
+.top { display: flex; gap: 14px; align-items: center; margin-bottom: 10px; }
+.top button { background: #3b6ec4; color: #fff; border: 0; border-radius: 7px; padding: 6px 12px; cursor: pointer; font: inherit; }
+.cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.col h4 { color: #fff; font-size: 12px; margin-bottom: 6px; text-transform: uppercase; }
+.col label { display: grid; grid-template-columns: 70px 1fr 42px; align-items: center; gap: 6px; margin: 4px 0; }
+.col input { accent-color: #4a9eff; width: 100%; }
+.col output { text-align: right; font-variant-numeric: tabular-nums; color: #fff; }
