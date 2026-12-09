@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Random Words Reveal</title>
+  <style>
+    @font-face { font-family: Brut; src: url('/src/assets/fonts/Brut_Grotesque-Medium.otf'); font-weight: 500; }
+    body { margin: 0; font: 500 13px Brut, sans-serif; }
+    section { display: flex; align-items: center; min-height: 100vh; }
+    h2 { width: 100%; max-width: 10em; margin: 12vh 7vw; font-size: clamp(40px, 7vw, 120px); font-weight: 500; line-height: 1; }
+    .word { display: inline-block; white-space: nowrap; margin-right: 0.6em; opacity: 0; }
+    .word span { display: inline-block; letter-spacing: -0.025em; }
+    .play .word { animation: show 0s forwards; }
+    @keyframes show { to { opacity: 1; } }
+    .toggle { position: fixed; top: 16px; right: 16px; display: flex; align-items: center; gap: 10px; padding: 6px 8px; border: 0; background: #111; color: #fff; cursor: pointer; }
+    .toggle i { width: 22px; height: 10px; border: 1px solid; border-radius: 9px; padding: 1px; }
+    .toggle i::before { content: ''; display: block; width: 10px; height: 10px; border-radius: 50%; background: currentColor; transition: translate 0.2s; }
+    .toggle[aria-pressed='true'] i::before { translate: 12px; }
+    /* reduce motion: all words at once, set plainly */
+    .reduce, .reduce * { transition: none !important; }
+    .reduce .word { opacity: 1; animation: none; margin: 0 0.2em 0 0 !important; }
+    .reduce .word span { padding: 0 !important; }
+    .reduce h2 br { display: none; }
+    form { position: fixed; right: 16px; bottom: 16px; display: grid; gap: 8px; width: 300px; max-height: calc(100vh - 90px); overflow-y: auto; box-sizing: border-box; padding: 14px; background: #fff; border-radius: 10px; box-shadow: 0 4px 20px #0002; }
+    label { display: grid; gap: 4px; }
+    input, select, button { font: inherit; }
+    /* stop motion: transitions jump between held poses, like hfcc */
+    :root { --poses: 3; }
+    form button, .toggle { transition: background-color 0.4s, color 0.4s, translate 0.4s; }
+    form { transition: translate 0.4s; }
+    *, *::before { transition-timing-function: steps(var(--poses), end) !important; }
+    form button { border: 1px solid #111; background: #fff; cursor: pointer; }
+    form button:hover { background: #111; color: #fff; translate: 0 -4px; }
+    .toggle:hover { translate: -8px; }
+    form:not(:hover, :focus-within) { translate: 0 8px; }
+
+    /* CTA module from hfcc Who We Are */
+    .cta { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 80px; min-height: 100vh; box-sizing: border-box; padding: 20vh 9vw 30vh; background: #efe4dc; color: #181716; }
+    .cta > div + div { margin-top: 80px; }
+    .cta p { margin: 0 0 32px; font-size: clamp(16px, 1.4vw, 22px); line-height: 1.1; }
+    .item { position: relative; display: inline-block; font-size: clamp(30px, 5.2vw, 80px); }
+    .item img { position: absolute; width: 172px; height: 166px; object-fit: contain; pointer-events: none; }
+    .swirl { top: -0.6em; right: -10%; }
+    .square { top: -2.4em; right: -0.4em; }
+    .item a { position: relative; isolation: isolate; display: inline-block; white-space: nowrap; color: inherit; text-decoration: none; line-height: 1.15; text-box: trim-both cap alphabetic; }
+    .item a::before { /* one green bar for the whole link */ content: ''; position: absolute; inset: 0; z-index: -1; background: #cbd489; }
+    .item .word { margin: 0 !important; padding-right: calc(var(--space, 1) * var(--cta-gap, 0.4em)); }
+    .item .word:last-child { padding-right: 0; }
+    .arrow { opacity: 0; }
+    .play + .arrow { animation: show 0s var(--end) forwards; }
+    .reduce .arrow { opacity: 1; animation: none; }
+    .arrow { display: inline-block; padding: 0 0.1em 0 0.5em; }
+    .arrow span { display: inline-block; font-size: 0.5em; vertical-align: 0.35em; }
+    /* title reveal: each word appears in held stop-motion steps */
+    h2.play .word { animation-duration: var(--title-time, 160ms); animation-timing-function: steps(var(--title-poses, 4), start); } /* "start" reaches full black before the end; "end" could stick one step short */
+
+    /* "Our mission" module from hfcc */
+    .mission { position: relative; padding: 16vh 7vw; background: #efe4dc; color: #181716; }
+    .mission .panel, .mission .art { position: absolute; inset: 8vh 0 8vh 8vw; }
+    .mission .panel { background: #fff; }
+    .mission .letters { position: absolute; height: 114.6%; top: -11%; left: -9.8%; pointer-events: none; }
+    .mission .stamp { position: absolute; top: 16px; right: 24px; width: clamp(62px, 10vw, 152px); }
+    .mission .body { position: relative; margin-left: 18%; max-width: 62vw; padding: 8vh 0; }
+    .mission h3 { margin: 0 0 48px 8%; font: 14px ui-monospace, monospace; letter-spacing: 0.5em; }
+    .mission hr { border: 0; border-top: 1px solid; margin: 0 0 32px; }
+    .mission p { margin: 0 0 0 8%; font-size: clamp(20px, 2.6vw, 40px); line-height: 1.25; }
+    .mission mark { color: inherit; background: linear-gradient(#a1d1c9, #a1d1c9) no-repeat 0 calc(100% - 0.22em) / 100% 1.2ex; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+    .mission .word { display: inline; margin: 0 !important; }
+    .mission .letters img { display: block; height: 100%; }
+    .mission .letters img + img { position: absolute; top: 0; left: 0; }
+    /* one copy of the artwork per letter: H, F, C, C */
+    .mission .letters img:nth-child(1) { clip-path: inset(0 45% 67.4% 0); }
+    .mission .letters img:nth-child(2) { clip-path: polygon(40% 33%, 85% 33%, 85% 54%, 55% 54%, 55% 66.4%, 40% 66.4%); }
+    .mission .letters img:nth-child(3) { clip-path: inset(67.5% 55% 0 0); }
+    .mission .letters img:nth-child(4) { clip-path: inset(62.5% 0 4% 55%); }
+    /* everything waits for its frame (--d), then cuts in */
+    .mission .step { opacity: 0; }
+    .mission.on .step, .mission.on .word { animation: show 0s var(--d, 0s) forwards; }
+    .mission mark { background-size: 0 1.2ex; }
+    .mission.on mark { animation: mark 0s var(--d, 0s) forwards; }
+    @keyframes mark { to { background-size: 100% 1.2ex; } }
+    .reduce .mission .step, .reduce .mission .word { opacity: 1; animation: none; }
+    .reduce .mission mark { background-size: 100% 1.2ex; animation: none; }
+    @media (max-width: 800px) {
+      .mission .letters { height: 80%; top: 10%; left: 0; }
+      .mission .body { margin-left: 8vw; max-width: none; }
+    }
+  </style>
+</head>
+<body>
+  <section><h2>If we lose our power what leverage do we have left?</h2></section>
+  <section><h2>Human creativity is not a resource to be mined.</h2></section>
+  <section><h2>We are bringing creative professionals together.</h2></section>
+  <section><h2>The future of our work is ours to decide.</h2></section>
+  <div class="cta">
+    <div>
+      <p>Want to be part of<br>the Coalition?</p>
+      <div class="item">
+        <img class="swirl" src="./livello4.webp" alt="">
+        <a href="#" aria-label="Get on the list"><span class="text">Get on the list</span><span class="arrow" aria-hidden="true"><span>→</span></span></a>
+      </div>
+    </div>
+    <div>
+      <p>Interested in taking an<br>active role?</p>
+      <div class="item">
+        <img class="square" src="./livello5.webp" alt="">
+        <a href="#" aria-label="Contact"><span class="text">Contact</span><span class="arrow" aria-hidden="true"><span>→</span></span></a>
+      </div>
+    </div>
+  </div>
+  <div class="mission">
+    <div class="panel step"></div>
+    <div class="art">
+      <div class="letters">
+        <img class="step" src="./HFCC-light.webp" alt="">
+        <img class="step" src="./HFCC-light.webp" alt="">
+        <img class="step" src="./HFCC-light.webp" alt="">
+        <img class="step" src="./HFCC-light.webp" alt="">
+      </div>
+      <img class="stamp step" src="./halftone-stamp.webp" alt="">
+    </div>
+    <div class="body">
+      <h3 class="step">our mission</h3>
+      <hr class="step">
+      <p class="story"><mark>Our mission</mark> is to call creatives’ attention to Big Tech’s dangerous impact on creativity, democracy, and the economy and bring them together to discover and create more human-centered tools, <mark>resources, platforms,</mark> and policies. Our long-term mission is to create an economic resistance to the tech oligarchy that other industries can replicate or join.</p>
+    </div>
+  </div>
+  <button type="button" class="toggle" aria-pressed="false">Reduce motion <i></i></button>
+  <form>
+    <label>Gap between words (s) <input type="range" name="gap" min="0" max="0.5" step="0.01" value="0.15"></label>
+    <label>Start delay (s) <input type="range" name="delay" min="0" max="2" step="0.1" value="0.3"></label>
+    <label>Stop motion poses <output>3</output> <input type="range" name="poses" min="1" max="8" value="3"></label>
+    <label>CTA word spacing (em) <input type="range" name="ctaGap" min="0" max="1.5" step="0.05" value="0.4"></label>
+    <label>CTA green bar on hover
+      <select name="bar">
+        <option value="steps">Stop motion</option>
+        <option value="smooth">Smooth</option>
+        <option value="none">No animation</option>
+      </select>
+    </label>
+    <label>CTA hover speed: ms per pose (lower is faster) <output name="frameOut">90</output> <input type="range" name="frame" min="30" max="400" step="10" value="90"></label>
+    <label>Title reveal poses (1 pops in) <output name="titlePosesOut">4</output> <input type="range" name="titlePoses" min="1" max="8" value="4"></label>
+    <label>Title reveal speed: ms per pose <output name="titleFrameOut">40</output> <input type="range" name="titleFrame" min="30" max="400" step="10" value="40"></label>
+    <label>Mission copy
+      <select name="copy">
+        <option value="blocks">In blocks</option>
+        <option value="all">All together</option>
+        <option value="words">Random words</option>
+      </select>
+    </label>
+    <label>Mission speed: ms per frame <input type="range" name="panelFrame" min="60" max="500" step="10" value="160"></label>
+    <label>Mission start delay (s) <input type="range" name="panelDelay" min="0" max="3" step="0.1" value="0.6"></label>
+    <button type="reset">Reset</button>
+    <button type="button" name="shuffle">Shuffle</button>
+    <button type="button" name="replay">Replay</button>
+  </form>
+
+  <script type="module">
+    const headings = [...document.querySelectorAll('h2, .text')];
+    const form = document.querySelector('form');
+    const random = (n) => Math.floor(Math.random() * n);
+    const span = (text, className = '') => Object.assign(document.createElement('span'), { textContent: text, className });
+
+    // CTA: move the letter gaps and word spaces around, keeping their total, so the length never changes
+    function shuffleCta(words) {
+      const chars = words.flatMap((word) => [...word.children].slice(0, -1));
+      const gaps = chars.map((char) => char.style.paddingRight).sort(() => Math.random() - 0.5);
+      chars.forEach((char, i) => (char.style.paddingRight = gaps[i]));
+
+      const spaces = words.slice(0, -1);
+      const sizes = spaces.map(() => 0.3 + Math.random());
+      const total = sizes.reduce((sum, size) => sum + size, 0);
+      spaces.forEach((word, i) => word.style.setProperty('--space', (sizes[i] / total) * spaces.length));
+    }
+
+    const FRAME = 90; // ms between words in the CTA reveal
+    const EXPO = 'cubic-bezier(0.16, 1, 0.3, 1)';
+
+    // hover: the green wipes away and back in, while the gaps jump in stop-motion poses
+    document.querySelectorAll('.item a').forEach((link) => {
+      let bar;
+      let last = 0;
+      let timers = [];
+      const enter = () => {
+        if (document.body.classList.contains('reduce') || performance.now() - last < Math.max(750, form.elements.poses.value * form.elements.frame.value)) return;
+        last = performance.now();
+        timers.forEach(clearTimeout);
+        timers = Array.from({ length: form.elements.poses.value }, (_, i) =>
+          setTimeout(() => shuffleCta([...link.querySelectorAll('.word')]), i * form.elements.frame.value));
+        bar?.cancel();
+        if (form.elements.bar.value === 'none') return; // green stays put
+        const gone = { clipPath: 'inset(0 100% 0 0)' };
+        const full = { clipPath: 'inset(0 0 0 0)' };
+        const poses = Number(form.elements.poses.value);
+        const frame = Number(form.elements.frame.value);
+        const [frames, duration] = form.elements.bar.value === 'steps'
+          // gone at once, then back in hard steps, in time with the letters
+          ? [[{ ...gone, easing: `steps(${poses})` }, full], poses * frame]
+          // wipes away to the right, then glides back in from the left
+          : [[{ ...full, easing: EXPO }, { clipPath: 'inset(0 0 0 100%)', offset: 0.4 }, { ...gone, offset: 0.4, easing: EXPO }, full], (1300 * frame) / 90];
+        bar = link.animate(frames, { duration, pseudoElement: '::before', fill: 'forwards' });
+      };
+      const leave = () => bar?.finished.then(() => !link.matches(':hover, :focus') && bar.cancel(), () => {});
+      link.addEventListener('mouseenter', enter);
+      link.addEventListener('focus', enter);
+      link.addEventListener('mouseleave', leave);
+      link.addEventListener('blur', leave);
+    });
+
+    // words with random letter gaps, then a random indent and line height for each line
+    function build(heading) {
+      const isCta = heading.matches('.text'); // one line: smaller gaps, no indents
+      heading.ariaLabel ??= heading.textContent; // keeps the original text for rebuilding
+      const words = heading.ariaLabel.trim().split(/\s+/).map((text) => {
+        const word = span('', 'word');
+        word.ariaHidden = 'true'; // screen readers get the heading's aria-label instead
+        word.append(...[...text].map((letter, i) => {
+          const char = span(letter);
+          if (i < text.length - 1 && random(2)) char.style.paddingRight = isCta ? '0.15em' : '0.2em';
+          return char;
+        }));
+        return word;
+      });
+      if (isCta) {
+        heading.replaceChildren(...words);
+        shuffleCta(words);
+        return;
+      }
+      heading.style.paddingRight = '0.8em'; // keep room for the biggest indent while measuring
+      heading.replaceChildren(...words.flatMap((word) => [word, ' ']));
+
+      const starts = words.filter((word, i) => !i || word.offsetTop !== words[i - 1].offsetTop);
+      starts.forEach((word, i) => {
+        word.style.marginLeft = `${random(5) * 0.2}em`;
+        word.style.marginTop = `${[0, 0.2, 0.3][random(3)]}em`;
+        if (i) word.before(document.createElement('br'));
+      });
+      heading.style.paddingRight = '';
+    }
+
+    // words pop in whole, in random order
+    function play(heading) {
+      const isCta = heading.matches('.text'); // CTAs reveal quicker than the titles
+      const gap = isCta ? FRAME / 1000 : Number(form.elements.gap.value);
+      const delay = isCta ? 0.1 : Number(form.elements.delay.value);
+      heading.classList.remove('play');
+      [...heading.querySelectorAll('.word')]
+        .sort(() => Math.random() - 0.5)
+        .forEach((word, i) => (word.style.animationDelay = `${delay + i * gap}s`));
+      const words = heading.querySelectorAll('.word').length;
+      heading.parentElement.style.setProperty('--end', `${delay + words * gap}s`); // arrow after the last word
+      void heading.offsetWidth; // restarts the animation
+      heading.classList.add('play');
+    }
+
+    // "Our mission": the panel unfolds in jumps with one letter per jump, then the label, then the copy
+    const mission = document.querySelector('.mission');
+    const story = mission.querySelector('.story');
+    let unfold;
+
+    // wrap each word once, keeping the highlights and normal spacing
+    const walker = document.createTreeWalker(story, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach((node) => node.replaceWith(...node.textContent.split(/(\s+)/).map((part) => (part.trim() ? span(part, 'word') : part))));
+
+    function playMission() {
+      const frame = Number(form.elements.panelFrame.value);
+      const delay = form.elements.panelDelay.value * 1000;
+      const at = (el, frames) => el.style.setProperty('--d', `${delay + frames * frame}ms`);
+      at(mission.querySelector('.panel'), 0);
+
+      mission.querySelectorAll('.letters img').forEach((letter, i) => at(letter, i));
+      mission.querySelectorAll('h3, hr, .stamp').forEach((el) => at(el, 4));
+
+      const words = [...story.querySelectorAll('.word')];
+      const lines = [...new Set(words.map((word) => word.offsetTop))];
+      const order = [...words.keys()].sort(() => Math.random() - 0.5);
+      words.forEach((word, i) => {
+        const block = Math.floor(lines.indexOf(word.offsetTop) / 2); // two lines at a time
+        at(word, 5 + { blocks: block * 2, all: 0, words: order[i] * 0.2 }[form.elements.copy.value]);
+      });
+      story.querySelectorAll('mark').forEach((mark) => mark.style.setProperty('--d', mark.querySelector('.word').style.getPropertyValue('--d')));
+
+      mission.classList.add('on');
+      if (document.body.classList.contains('reduce')) return;
+      unfold = mission.querySelector('.panel').animate(
+        [8, 30, 65, 100, 100].map((height) => ({ clipPath: `inset(0 0 ${100 - height}% 0)`, easing: 'steps(1, end)' })),
+        { duration: 4 * frame, delay, fill: 'both' },
+      );
+    }
+
+    const missionObserver = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      playMission();
+      missionObserver.disconnect();
+    }, { threshold: 0.35 });
+
+    function restartMission() {
+      unfold?.cancel();
+      mission.classList.remove('on');
+      missionObserver.disconnect();
+      missionObserver.observe(mission);
+    }
+
+    // each section plays when it comes into view
+    const observer = new IntersectionObserver((entries) => {
+      entries.filter((entry) => entry.isIntersecting).forEach(({ target }) => {
+        play(target);
+        observer.unobserve(target);
+      });
+    }, { threshold: 0.4 });
+
+    function restart(rebuild = true) {
+      restartMission();
+      headings.forEach((heading) => {
+        if (rebuild) build(heading);
+        heading.classList.remove('play');
+        observer.unobserve(heading);
+        observer.observe(heading);
+      });
+    }
+
+    function applySliders() {
+      const { value } = form.elements.poses;
+      document.documentElement.style.setProperty('--poses', value);
+      form.querySelector('output').value = value;
+      ['frame', 'titlePoses', 'titleFrame'].forEach((name) => (form.elements[`${name}Out`].value = form.elements[name].value));
+      const { titlePoses, titleFrame } = form.elements;
+      document.documentElement.style.setProperty('--title-poses', titlePoses.value);
+      document.documentElement.style.setProperty('--title-time', `${titlePoses.value * titleFrame.value}ms`);
+      document.documentElement.style.setProperty('--cta-gap', `${form.elements.ctaGap.value}em`);
+    }
+
+    form.addEventListener('input', ({ target }) => (['poses', 'ctaGap', 'bar', 'frame'].includes(target.name) ? applySliders() : (applySliders(), restart(false))));
+    form.addEventListener('reset', () => setTimeout(applySliders));
+    form.addEventListener('reset', () => setTimeout(restart, 0, false));
+    form.elements.shuffle.addEventListener('click', () => restart());
+    form.elements.replay.addEventListener('click', () => restart(false));
+
+    // only on width changes, so the mobile address bar doesn't restart everything
+    let width = window.innerWidth;
+    window.addEventListener('resize', () => {
+      if (width !== window.innerWidth) restart();
+      width = window.innerWidth;
+    });
+
+    // remembers the choice; starts from the system setting
+    const toggle = document.querySelector('.toggle');
+    function setReduced(reduced) {
+      document.body.classList.toggle('reduce', reduced);
+      toggle.setAttribute('aria-pressed', reduced);
+    }
+    setReduced(JSON.parse(localStorage.getItem('reduce-motion')) ?? matchMedia('(prefers-reduced-motion: reduce)').matches);
+    toggle.addEventListener('click', () => {
+      const reduced = !document.body.classList.contains('reduce');
+      localStorage.setItem('reduce-motion', reduced);
+      setReduced(reduced);
+      restart();
+    });
+
+    document.fonts.ready.then(() => restart());
+  </script>
+</body>
+</html>
